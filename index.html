@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Saroj Kumar Sah — iOS & React Native Engineer</title>
+<meta name="description" content="Saroj Kumar Sah, Lead Software Engineer with 12+ years building iPhone, iPad and React Native apps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f6f5f1;
+  --surface: #ffffff;
+  --ink: #1b1d22;
+  --muted: #5c6270;
+  --line: #e3e1da;
+  --accent: #0a66c2;
+  --chip: #eef3fa;
+  --display: "Fraunces", Georgia, serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121418;
+    --surface: #1a1d23;
+    --ink: #eceef2;
+    --muted: #a2a8b5;
+    --line: #2b2f37;
+    --accent: #6cb0ff;
+    --chip: #1f2a38;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.6 var(--body);
+  -webkit-font-smoothing: antialiased;
+}
+.wrap {
+  max-width: 760px;
+  margin: 0 auto;
+  padding-block: 56px 72px;
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
+}
+header { display: grid; gap: 10px; margin-bottom: 40px; }
+.eyebrow { font: 500 13px/1 var(--mono); color: var(--accent); letter-spacing: .04em; }
+h1 { font: 600 clamp(34px, 6vw, 48px)/1.1 var(--display); margin: 0; text-wrap: balance; }
+.role { font-size: 18px; color: var(--muted); margin: 0; }
+.links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.links a {
+  color: var(--accent); text-decoration: none; font-weight: 500;
+  border: 1px solid var(--line); background: var(--surface);
+  padding: 8px 14px; border-radius: 8px;
+}
+.links a:hover, .links a:focus-visible { border-color: var(--accent); outline: none; }
+section { margin-top: 40px; }
+h2 {
+  font: 500 13px/1 var(--mono); text-transform: uppercase; letter-spacing: .08em;
+  color: var(--muted); margin: 0 0 16px; padding-bottom: 10px; border-bottom: 1px solid var(--line);
+}
+p { margin: 0 0 12px; }
+.stats { display: flex; flex-wrap: wrap; gap: 28px; margin-top: 18px; }
+.stat strong { display: block; font: 600 28px/1.1 var(--display); }
+.stat span { font-size: 14px; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips span { background: var(--chip); padding: 5px 10px; border-radius: 6px; font-size: 14px; }
+.job { padding: 18px 0; border-bottom: 1px solid var(--line); }
+.job:last-child { border-bottom: 0; }
+.job-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
+.job h3 { font-size: 17px; margin: 0; }
+.job .co { color: var(--muted); }
+.job time { font: 400 13px/1.8 var(--mono); color: var(--muted); white-space: nowrap; }
+.job ul { margin: 8px 0 0; padding-left: 18px; }
+.job li { margin-bottom: 4px; }
+footer { margin-top: 56px; font-size: 14px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <div class="eyebrow">iOS · React Native · New Delhi</div>
+    <h1>Saroj Kumar Sah</h1>
+    <p class="role">Lead Software Engineer building iPhone, iPad and React Native apps for 12+ years.</p>
+    <div class="links">
+      <a href="https://www.linkedin.com/in/sarojatme" target="_blank" rel="noopener">LinkedIn</a>
+      <a href="https://www.instagram.com/itsmesaroj.sah/" target="_blank" rel="noopener">Instagram</a>
+    </div>
+  </header>
+
+  <section>
+    <h2>About</h2>
+    <p>I build and ship mobile apps in Swift, SwiftUI, Objective-C and React Native. Today I lead work at TechOrchid for Hapana, a fitness platform that runs 400+ branded member apps from one shared codebase, after nearly five years on the platform at Hapana itself.</p>
+    <p>I care about clean architecture (MVVM, Repository, Coordinator), reliable releases, and apps that stay fast on every device.</p>
+    <div class="stats">
+      <div class="stat"><strong>12+</strong><span>years in mobile</span></div>
+      <div class="stat"><strong>400+</strong><span>branded apps supported</span></div>
+      <div class="stat"><strong>5</strong><span>countries' clients</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Skills</h2>
+    <div class="chips">
+      <span>Swift</span><span>SwiftUI</span><span>Objective-C</span><span>UIKit</span><span>React Native</span><span>Expo</span><span>TypeScript</span><span>RxSwift</span><span>Combine</span><span>async/await</span><span>Core Data</span><span>Firebase</span><span>REST APIs</span><span>Push notifications</span><span>Deep linking</span><span>StoreKit</span><span>App Store releases</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>Experience</h2>
+    <div class="job">
+      <div class="job-head"><h3>Lead Software Engineer <span class="co">· TechOrchid</span></h3><time>Apr 2026 – now</time></div>
+      <ul>
+        <li>Features, fixes, releases and new brand onboarding for Hapana's iOS white-label platform.</li>
+        <li>Onboarded 10 brands onto Hapana's new React Native (Expo) app and fixed iOS and Android build issues.</li>
+      </ul>
+    </div>
+    <div class="job">
+      <div class="job-head"><h3>Senior iOS Developer <span class="co">· Hapana (One Fit Stop)</span></h3><time>May 2021 – Mar 2026</time></div>
+      <ul>
+        <li>Built Challenges end to end, plus booking, memberships, payments, door access and contactless check-in.</li>
+        <li>Integrated Contentful, Firebase, OneSignal, Branch, JWPlayer and Google Cast; added Arabic and Japanese.</li>
+      </ul>
+    </div>
+    <div class="job">
+      <div class="job-head"><h3>Senior iOS Developer <span class="co">· Silver Touch Technologies</span></h3><time>Apr 2019 – May 2021</time></div>
+      <ul><li>Election Commission of India apps used nationwide: Voter Helpline, cVIGIL and PwD App.</li></ul>
+    </div>
+    <div class="job">
+      <div class="job-head"><h3>Senior iOS Developer <span class="co">· Sparx IT Solutions</span></h3><time>Feb 2016 – Jan 2019</time></div>
+      <ul><li>10+ enterprise and consumer apps for clients in the UK, US, Denmark and India, including Delhi Duty Free.</li></ul>
+    </div>
+    <div class="job">
+      <div class="job-head"><h3>iOS Developer <span class="co">· Appfusion Technologies</span></h3><time>Apr 2014 – Feb 2016</time></div>
+      <ul><li>10+ iOS apps built from scratch in Objective-C across e-commerce, education and social.</li></ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>Education</h2>
+    <p>Bachelor of Computer Applications (BCA), Sikkim Manipal University, 2011 – 2014</p>
+  </section>
+
+  <footer>Want to work together? Message me on <a href="https://www.linkedin.com/in/sarojatme" target="_blank" rel="noopener">LinkedIn</a>.</footer>
+</main>
+</body>
+</html>
