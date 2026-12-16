@@ -49,6 +49,10 @@ body {
   padding-right: max(20px, env(safe-area-inset-right, 0px));
 }
 header { display: grid; gap: 10px; margin-bottom: 40px; }
+.avatar {
+  width: 112px; height: 112px; border-radius: 50%; object-fit: cover;
+  border: 3px solid var(--surface); box-shadow: 0 0 0 1px var(--line); margin-bottom: 6px;
+}
 .eyebrow { font: 500 13px/1 var(--mono); color: var(--accent); letter-spacing: .04em; }
 h1 { font: 600 clamp(34px, 6vw, 48px)/1.1 var(--display); margin: 0; text-wrap: balance; }
 .role { font-size: 18px; color: var(--muted); margin: 0; }
@@ -84,6 +88,7 @@ footer { margin-top: 56px; font-size: 14px; color: var(--muted); }
 <body>
 <main class="wrap">
   <header>
+    <img class="avatar" src="photo.jpg" width="112" height="112" alt="Saroj Kumar Sah">
     <div class="eyebrow">iOS · React Native · New Delhi</div>
     <h1>Saroj Kumar Sah</h1>
     <p class="role">Lead Software Engineer building iPhone, iPad and React Native apps for 12+ years.</p>
