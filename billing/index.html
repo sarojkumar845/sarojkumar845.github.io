@@ -138,15 +138,16 @@ function newShop({shop,phone='',location,sample}){
   const items=sample?seed().items.map(i=>({...i,stocks:{L1:10},racks:{L1:i.racks.L1}})):[];
   return{shop,phone,next:1,items,locs:[{id:'L1',name:location}],cust:[],pay:[],bills:[]};
 }
-const others=i=>db.locs.filter(l=>l.id!==loc&&st(i,l.id)>0).map(l=>`${esc(l.name)}: ${st(i,l.id)}`).join(', ');
+const others=i=>openLocs().filter(l=>l.id!==loc&&st(i,l.id)>0).map(l=>`${esc(l.name)}: ${st(i,l.id)}`).join(', ');
 const due=c=>c.open+db.bills.filter(b=>b.cust===c.id&&b.mode==='Credit'&&!b.off).reduce((a,b)=>a+b.total,0)-db.pay.filter(p=>p.cust===c.id).reduce((a,p)=>a+p.amt,0);
 
 let page='bill',cart=[],disc=0,mode='Cash',cust='',hit=0,hits=[],timer;
-const PAGES={bill:'New bill',stock:'Stock',credit:'Customer credit',report:"Today's report"};
+const PAGES={bill:'New bill',stock:'Stock',credit:'Customer credit',report:"Today's report",shops:'My shops',profile:'My profile'},OWNER_PAGES=['report','shops'];
 /* Demo only: logins live in this browser. The real product must check them on a server. */
 const USERS={demo:{name:"Owner",owner:true,salt:"07165c7c-25d6-4d01-b18a-61b5fc013607",hash:"a8ce41882eea489a1c946ae1ff3a8bd213830fe009386055a2d7b0ffc9827e79"}};
-const locName=id=>db.locs.find(l=>l.id===id)?.name||'';
-const locOpts=(sel,list=db.locs)=>list.map(l=>`<option value="${l.id}" ${l.id===sel?'selected':''}>${esc(l.name)}</option>`).join('');
+/* A deleted shop stays in the list with `off` set, because its old bills still name it. */
+const openLocs=()=>db.locs.filter(l=>!l.off),locName=id=>{const l=db.locs.find(x=>x.id===id);return l?l.name+(l.off?' (deleted)':''):''};
+const locOpts=(sel,list=openLocs())=>list.map(l=>`<option value="${l.id}" ${l.id===sel?'selected':''}>${esc(locName(l.id))}</option>`).join('');
 let repLoc='all';
 const ACC='billing-demo-accounts',accounts=()=>readStore(ACC)||{};
 const findUser=k=>k&&Object.hasOwn(accounts(),k)?accounts()[k]:k&&Object.hasOwn(USERS,k)?USERS[k]:null;
@@ -154,20 +155,20 @@ async function hash(pass,salt){
   const e=new TextEncoder(),key=await crypto.subtle.importKey('raw',e.encode(pass),'PBKDF2',false,['deriveBits']);
   return Array.from(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:e.encode(salt),iterations:200000},key,256)),b=>b.toString(16).padStart(2,'0')).join('');
 }
-let user=null,signup=false;try{user=findUser(sessionStorage.getItem('billing-user'))}catch(e){}
+let user=null,userKey='',signup=false;try{userKey=sessionStorage.getItem('billing-user')||'';user=findUser(userKey)}catch(e){}
 if(user?.loc)loc=user.loc;
-const setUser=k=>{user=findUser(k);loadDb(user?.tenant||'demo');loc=user?.loc||'L1';repLoc='all';try{k?sessionStorage.setItem('billing-user',k):sessionStorage.removeItem('billing-user')}catch(e){}};
+const setUser=k=>{user=findUser(k);loadDb(user?.tenant||'demo');userKey=k||'';loc=user?.loc||openLocs()[0].id;repLoc='all';try{k?sessionStorage.setItem('billing-user',k):sessionStorage.removeItem('billing-user')}catch(e){}};
 const isOwner=()=>!!user&&user.owner;
-const OWNER_ACTS=['newloc','shop','reset','resetok'];
-const denied=d=>!isOwner()&&('item'in d||d.move||d.off||d.offok||d.go==='report'||OWNER_ACTS.includes(d.act));
+const OWNER_ACTS=['newloc','shop','reset','resetok','myname','password'];
+const denied=d=>!isOwner()&&('item'in d||d.move||d.off||d.offok||d.openshop||d.delshop||d.restore||OWNER_PAGES.includes(d.go)||OWNER_ACTS.includes(d.act));
 function vSignup(){
-  $('#login').innerHTML=`<form class="wide" data-form="signup"><h1>Create your account</h1><div class="muted">Your shop gets its own items, bills and customers</div><div class="two"><label>Shop name<input name="shop" required maxlength="40" autocomplete="organization"></label><label>First location<input name="location" required maxlength="40" value="Main Shop"></label><label>Your name<input name="name" required maxlength="40" autocomplete="name"></label><label>Mobile number<input name="phone" required inputmode="numeric" pattern="[0-9]{10}" maxlength="10" title="Enter a 10-digit mobile number" autocomplete="tel-national"></label><label>Username<input name="user" required minlength="4" maxlength="20" pattern="[A-Za-z0-9_]+" title="Use letters, numbers and _ only" autocomplete="username" autocapitalize="none"></label><span></span><label>Password<input name="pass" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters"></label><label>Confirm password<input name="again" type="password" required autocomplete="new-password"></label></div><label class="show"><input type="checkbox" name="sample" checked>Add sample auto parts so I can try it now</label><p class="err" role="alert" id="err"></p><button class="p">Create account</button><div class="swap">Already have an account? <button type="button" class="link" data-act="tologin">Log in</button></div><p class="muted">Free trial: your account and data are saved only in this browser and are lost if its data is cleared. Do not reuse a password from another site.</p></form>`;
+  $('#login').innerHTML=`<form class="wide" data-form="signup"><h1>Create your account</h1><div class="muted">Your shop gets its own items, bills and customers</div><div class="two"><label>Shop name<input name="shop" required maxlength="40" autocomplete="organization"></label><label>Shop location<input name="location" required maxlength="40" value="Main Shop"></label><label>Your name<input name="name" required maxlength="40" autocomplete="name"></label><label>Mobile number<input name="phone" required inputmode="numeric" pattern="[0-9]{10}" maxlength="10" title="Enter a 10-digit mobile number" autocomplete="tel-national"></label><label>Username<input name="user" required minlength="4" maxlength="20" pattern="[A-Za-z0-9_]+" title="Use letters, numbers and _ only" autocomplete="username" autocapitalize="none"></label><span></span><label>Password<input name="pass" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters"></label><label>Confirm password<input name="again" type="password" required autocomplete="new-password"></label></div><label class="show"><input type="checkbox" name="sample" checked>Add sample auto parts so I can try it now</label><p class="err" role="alert" id="err"></p><button class="p">Create account</button><div class="swap">Already have an account? <button type="button" class="link" data-act="tologin">Log in</button></div><p class="muted">Free trial: your account and data are saved only in this browser and are lost if its data is cleared. Do not reuse a password from another site.</p></form>`;
   $('#login [name=shop]').focus();
 }
 const fail=m=>{$('#err').textContent=m};
 async function doSignup(v){
   const u=v.user.trim().toLowerCase(),clean=k=>v[k].trim();
-  if(!clean('shop')||!clean('location')||!clean('name'))return fail('Fill in the shop, location and your name');
+  if(!clean('shop')||!clean('location')||!clean('name'))return fail('Fill in the shop, its location and your name');
   if(findUser(u))return fail('This username is already taken');
   if(v.pass!==v.again)return fail('The passwords do not match');
   if(!window.crypto?.subtle)return fail('Sign up does not work in this browser. Open this file in Chrome or Edge.');
@@ -194,9 +195,37 @@ function render(){
   $('#login').hidden=!!user;$('.app').hidden=!user;
   if(!user)return vLogin();
   $('#login').innerHTML='';
-  if(page==='report'&&!isOwner())page='bill';
-  $('#nav').innerHTML=`<b>${esc(db.shop)}</b>${isOwner()?`<label style="margin:8px 0 14px;padding:0 4px;color:#a9b8b0">Location<select id="loc">${locOpts(loc)}</select></label>`:`<small>${esc(locName(loc))}</small>`}`+Object.entries(PAGES).filter(([k])=>k!=='report'||isOwner()).map(([k,v])=>`<button data-go="${k}" class="${k===page?'on':''}">${v}</button>`).join('')+`<small class="end" style="padding-bottom:4px">Logged in as ${esc(user.name)}</small>${isOwner()?'<button style="font-size:13px" data-act="newloc">+ Add location</button><button style="font-size:13px" data-act="shop">Shop name</button>'+(tenant==='demo'?'<button style="font-size:13px" data-act="reset">Reset demo</button>':''):''}<button style="font-size:13px" data-act="logout">Log out</button>`;
-  ({bill:vBill,stock:vStock,credit:vCredit,report:vReport})[page]();
+  if(OWNER_PAGES.includes(page)&&!isOwner())page='bill';
+  $('#nav').innerHTML=`<b>${esc(db.shop)}</b>${isOwner()?`<label style="margin:8px 0 14px;padding:0 4px;color:#a9b8b0">Shop<select id="loc">${locOpts(loc)}</select></label>`:`<small>${esc(locName(loc))}</small>`}`+`<button data-go="profile" class="${page==='profile'?'on':''}">My profile</button>`+Object.entries(PAGES).filter(([k])=>k!=='profile'&&(isOwner()||!OWNER_PAGES.includes(k))).map(([k,v])=>`<button data-go="${k}" class="${k===page?'on':''}">${v}</button>`).join('')+`<small class="end" style="padding-bottom:4px">Logged in as ${esc(user.name)}</small>${isOwner()&&tenant==='demo'?'<button style="font-size:13px" data-act="reset">Reset demo</button>':''}<button style="font-size:13px" data-act="logout">Log out</button>`;
+  ({bill:vBill,stock:vStock,credit:vCredit,report:vReport,shops:vShops,profile:vProfile})[page]();
+}
+function vShops(){
+  const gone=db.locs.filter(l=>l.off);
+  $('#main').innerHTML=`<div class="bar"><h1 style="margin:0">My shops</h1><button class="p" data-act="newloc">+ Add shop</button></div><div class="card scroll"><table><thead><tr><th>Shop</th><th class="n">Pieces in stock</th><th class="n">Bills</th><th></th></tr></thead><tbody>${openLocs().map(l=>`<tr><td>${esc(l.name)}${l.id===loc?' <span class="muted">(open now)</span>':''}</td><td class="n">${pieces(l.id)}</td><td class="n">${db.bills.filter(b=>b.loc===l.id).length}</td><td class="n">${l.id===loc?'':`<button class="s" data-openshop="${l.id}">Open</button> `}<button class="s" data-delshop="${l.id}">Delete</button></td></tr>`).join('')}</tbody></table></div>${gone.length?`<div class="card scroll" style="margin-top:16px"><h2>Deleted shops</h2><p class="muted">Their old bills are kept.</p><table><tbody>${gone.map(l=>`<tr><td>${esc(l.name)}<div class="muted">Deleted ${when(l.off)}</div></td><td class="n"><button class="s" data-restore="${l.id}">Restore</button></td></tr>`).join('')}</tbody></table></div>`:''}`;
+}
+const pieces=id=>db.items.reduce((a,i)=>a+st(i,id),0);
+function deleteForm(id){
+  const l=db.locs.find(x=>x.id===id),rest=openLocs().filter(x=>x.id!==id),left=pieces(id);
+  if(!rest.length)return open(`<h2>${esc(l.name)} is your only shop</h2><p>Add another shop first. Then you can delete this one.</p><div class="acts"><button class="p" data-act="close">OK</button></div>`);
+  open(`<form data-form="delshop" data-id="${esc(id)}"><h2>Delete ${esc(l.name)}?</h2><p>No new bills can be made in this shop. Its old bills are kept, and you can restore it later.</p>${left?`<label>Stock in this shop: ${left}<select name="to">${rest.map(x=>`<option value="${x.id}">Move it to ${esc(x.name)}</option>`).join('')}<option value="">Do not move it, hide it with this shop</option></select></label>`:''}<div class="acts"><button type="button" data-act="close">Cancel</button><button class="p">Delete shop</button></div></form>`);
+}
+/* The demo login is built into the page, so only accounts made here can change their name or password. */
+const ownAccount=()=>Object.hasOwn(accounts(),userKey);
+function vProfile(){
+  const row=(k,v)=>`<tr><td class="muted">${k}</td><td>${v||'-'}</td></tr>`;
+  $('#main').innerHTML=`<h1>My profile</h1><div class="card" style="margin-bottom:16px"><div class="bar"><h2 style="margin:0">${esc(user.name)}</h2>${ownAccount()?'<div class="acts" style="margin:0;flex-wrap:wrap"><button data-act="myname">Edit name</button><button data-act="password">Change password</button></div>':''}</div><table><tbody>${row('Username',esc(userKey))}${row('Login type',isOwner()?'Owner':'Staff')}${row('Shops',openLocs().length)}${row('Plan','Free trial')}</tbody></table>${ownAccount()?'':'<p class="muted">The name and password of the demo login cannot be changed. Create your own account to change them.</p>'}</div>${isOwner()?`<div class="card"><div class="bar"><h2 style="margin:0">Business details</h2><button data-act="shop">Edit</button></div><table><tbody>${row('Business name',esc(db.shop))}${row('Mobile number',esc(db.phone))}</tbody></table></div>`:''}`;
+}
+function saveAccount(change){
+  const all=accounts();all[userKey]={...all[userKey],...change};
+  try{localStorage.setItem(ACC,JSON.stringify(all))}catch(e){toast('Could not save in this browser');return false}
+  user=findUser(userKey);return true;
+}
+async function changePassword(f,v){
+  const a=accounts()[userKey],err=m=>{f.querySelector('.err').textContent=m};
+  if(v.pass!==v.again)return err('The passwords do not match');
+  if(await hash(v.current,a.salt)!==a.hash)return err('The current password is wrong');
+  const salt=crypto.randomUUID();
+  if(saveAccount({salt,hash:await hash(v.pass,salt)})){$('#dlg').close();toast('Password changed')}
 }
 function vBill(){
   $('#main').innerHTML=`<h1>New bill #${db.next} · ${esc(locName(loc))}</h1><div class="bill"><div class="card"><div class="find"><input id="q" autocomplete="off" aria-label="Find item" placeholder="Part name, part number, vehicle or barcode (F2)"><div id="hits"></div></div><div class="scroll" id="cart"></div></div><div class="card" id="side"></div></div>`;
@@ -234,10 +263,10 @@ function showBill(no){const b=db.bills.find(x=>x.no===no);open(`${slip(b)}<div c
 function open(h){$('#dlg').innerHTML=h;if(!$('#dlg').open)$('#dlg').showModal()}
 function vStock(){
   const low=db.items.filter(i=>st(i)<=i.min).length;
-  $('#main').innerHTML=`<div class="bar"><h1 style="margin:0">Stock · ${esc(locName(loc))}</h1>${isOwner()?'<button class="p" data-item="">+ New item</button>':''}</div><div class="card"><div class="bar"><input id="sf" placeholder="Find item" aria-label="Find item">${low?`<span class="tag">${low} low in stock</span>`:''}</div><div class="scroll"><table><thead><tr><th>Part no.</th><th>Item</th><th>Vehicle</th><th>Rack</th>${isOwner()?'<th class="n">Cost</th>':''}<th class="n">Price</th><th class="n">GST</th><th class="n">Stock</th><th>Other locations</th><th></th></tr></thead><tbody id="sb"></tbody></table></div></div>`; stockRows('');
+  $('#main').innerHTML=`<div class="bar"><h1 style="margin:0">Stock · ${esc(locName(loc))}</h1>${isOwner()?'<button class="p" data-item="">+ New item</button>':''}</div><div class="card"><div class="bar"><input id="sf" placeholder="Find item" aria-label="Find item">${low?`<span class="tag">${low} low in stock</span>`:''}</div><div class="scroll"><table><thead><tr><th>Part no.</th><th>Item</th><th>Vehicle</th><th>Rack</th>${isOwner()?'<th class="n">Cost</th>':''}<th class="n">Price</th><th class="n">GST</th><th class="n">Stock</th><th>Other shops</th><th></th></tr></thead><tbody id="sb"></tbody></table></div></div>`; stockRows('');
 }
 function stockRows(v){v=v.trim().toLowerCase();const r=db.items.filter(i=>finds(i,v));
-  $('#sb').innerHTML=r.map(i=>`<tr><td style="white-space:nowrap">${esc(i.part)}</td><td>${esc(i.name)}</td><td>${esc(i.fit)}</td><td>${esc(rack(i))}</td>${isOwner()?`<td class="n">${rs(i.cost)}</td>`:''}<td class="n">${rs(i.rate)}</td><td class="n">${i.gst}%</td><td class="n">${st(i)<=i.min?'<span class="tag">Low</span> ':''}${st(i)}</td><td class="muted">${others(i)||'-'}</td><td class="n">${isOwner()?`${st(i)>0&&db.locs.length>1?`<button class="s" data-move="${esc(i.id)}">Transfer</button> `:""}<button class="s" data-item="${esc(i.id)}">Edit</button>`:''}</td></tr>`).join('')||'<tr><td colspan="10" class="empty">No items found</td></tr>'}
+  $('#sb').innerHTML=r.map(i=>`<tr><td style="white-space:nowrap">${esc(i.part)}</td><td>${esc(i.name)}</td><td>${esc(i.fit)}</td><td>${esc(rack(i))}</td>${isOwner()?`<td class="n">${rs(i.cost)}</td>`:''}<td class="n">${rs(i.rate)}</td><td class="n">${i.gst}%</td><td class="n">${st(i)<=i.min?'<span class="tag">Low</span> ':''}${st(i)}</td><td class="muted">${others(i)||'-'}</td><td class="n">${isOwner()?`${st(i)>0&&openLocs().length>1?`<button class="s" data-move="${esc(i.id)}">Transfer</button> `:""}<button class="s" data-item="${esc(i.id)}">Edit</button>`:''}</td></tr>`).join('')||'<tr><td colspan="10" class="empty">No items found</td></tr>'}
 function itemForm(id){
   const i=db.items.find(x=>x.id===id)||{code:'',bar:'',part:'',fit:'',racks:{},name:'',cost:0,rate:0,gst:18,stocks:{},min:5};
   open(`<form data-form="item" data-id="${esc(id)}"><h2>${id?'Edit item':'New item'}</h2><label>Name<input name="name" required value="${esc(i.name)}"></label><div class="two"><label>Part number<input name="part" required value="${esc(i.part)}"></label><label>Vehicle / model<input name="fit" value="${esc(i.fit)}"></label><label>Rack<input name="rack" value="${esc(rack(i))}"></label><label>Item code<input name="code" required value="${esc(i.code)}"></label><label>Barcode<input name="bar" value="${esc(i.bar)}"></label><label>Cost price ₹ (excl. GST)<input name="cost" type="number" min="0" step="0.01" required value="${id?i.cost/100:''}"></label><label>Selling price ₹ (incl. GST)<input name="rate" type="number" min="0.01" step="0.01" required value="${id?i.rate/100:''}"></label><label>GST %<select name="gst">${[...new Set([0,5,18,40,i.gst])].sort((a,b)=>a-b).map(g=>`<option ${g===i.gst?'selected':''}>${g}</option>`).join('')}</select></label><label>Stock at ${esc(locName(loc))}<input name="stock" type="number" min="0" step="1" required value="${st(i)}"></label><label>Low stock alert at<input name="min" type="number" min="0" step="1" required value="${i.min}"></label></div><div class="acts"><button type="button" data-act="close">Cancel</button><button class="p">Save</button></div></form>`);
@@ -247,7 +276,7 @@ function vCredit(){
 }
 function vReport(){
   const td=day(Date.now()),A=db.bills.filter(b=>day(b.at)===td),B=A.filter(b=>repLoc==='all'||b.loc===repLoc),ok=B.filter(b=>!b.off),sum=k=>ok.reduce((a,b)=>a+b[k],0),m=x=>ok.filter(b=>b.mode===x).reduce((a,b)=>a+b.total,0),got=db.pay.filter(p=>day(p.at)===td&&(repLoc==='all'||p.loc===repLoc)).reduce((a,p)=>a+p.amt,0);
-  $('#main').innerHTML=`<div class="bar"><h1 style="margin:0">Today's report</h1><select id="reploc" aria-label="Location" style="width:auto"><option value="all">All locations</option>${locOpts(repLoc)}</select></div><div class="stats"><div class="card">Sales<strong>${rs(sum('total'))}</strong><span class="muted">${ok.length} ${ok.length===1?'bill':'bills'}</span></div><div class="card">Profit<strong>${rs(sum('profit'))}</strong><span class="muted">After GST and item cost</span></div><div class="card">GST<strong>${rs(sum('tax'))}</strong></div><div class="card">Cash sales<strong>${rs(m('Cash'))}</strong></div><div class="card">UPI sales<strong>${rs(m('UPI'))}</strong></div><div class="card">Credit sales<strong>${rs(m('Credit'))}</strong></div><div class="card">Credit received<strong>${rs(got)}</strong></div></div>${repLoc==='all'?`<div class="card scroll" style="margin-bottom:16px"><h2>Sales by location</h2><table><thead><tr><th>Location</th><th class="n">Bills</th><th class="n">Sales</th><th class="n">Profit</th></tr></thead><tbody>${db.locs.map(l=>{const x=ok.filter(b=>b.loc===l.id),s=k=>x.reduce((a,b)=>a+b[k],0);return`<tr><td>${esc(l.name)}</td><td class="n">${x.length}</td><td class="n">${rs(s('total'))}</td><td class="n">${rs(s('profit'))}</td></tr>`}).join('')}</tbody></table></div>`:''}<div class="card scroll"><h2>Today's bills</h2><table><thead><tr><th>Bill</th><th>Time</th><th>Location</th><th>Billed by</th><th>Payment</th><th class="n">Total</th><th></th></tr></thead><tbody>${B.map(b=>`<tr class="${b.off?'cancel':''}"><td>#${b.no}</td><td>${when(b.at)}</td><td>${esc(locName(b.loc))}</td><td>${esc(b.by||'')}</td><td>${b.mode}</td><td class="n">${rs(b.total)}</td><td class="n"><button class="s" data-show="${b.no}">View</button> ${b.off?'<span class="tag">Cancelled</span>':`<button class="s" data-off="${b.no}">Cancel bill</button>`}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">No bills today yet</td></tr>'}</tbody></table></div>`;
+  $('#main').innerHTML=`<div class="bar"><h1 style="margin:0">Today's report</h1><select id="reploc" aria-label="Shop" style="width:auto"><option value="all">All shops</option>${locOpts(repLoc,db.locs)}</select></div><div class="stats"><div class="card">Sales<strong>${rs(sum('total'))}</strong><span class="muted">${ok.length} ${ok.length===1?'bill':'bills'}</span></div><div class="card">Profit<strong>${rs(sum('profit'))}</strong><span class="muted">After GST and item cost</span></div><div class="card">GST<strong>${rs(sum('tax'))}</strong></div><div class="card">Cash sales<strong>${rs(m('Cash'))}</strong></div><div class="card">UPI sales<strong>${rs(m('UPI'))}</strong></div><div class="card">Credit sales<strong>${rs(m('Credit'))}</strong></div><div class="card">Credit received<strong>${rs(got)}</strong></div></div>${repLoc==='all'?`<div class="card scroll" style="margin-bottom:16px"><h2>Sales by shop</h2><table><thead><tr><th>Shop</th><th class="n">Bills</th><th class="n">Sales</th><th class="n">Profit</th></tr></thead><tbody>${db.locs.filter(l=>!l.off||ok.some(b=>b.loc===l.id)).map(l=>{const x=ok.filter(b=>b.loc===l.id),s=k=>x.reduce((a,b)=>a+b[k],0);return`<tr><td>${esc(locName(l.id))}</td><td class="n">${x.length}</td><td class="n">${rs(s('total'))}</td><td class="n">${rs(s('profit'))}</td></tr>`}).join('')}</tbody></table></div>`:''}<div class="card scroll"><h2>Today's bills</h2><table><thead><tr><th>Bill</th><th>Time</th><th>Shop</th><th>Billed by</th><th>Payment</th><th class="n">Total</th><th></th></tr></thead><tbody>${B.map(b=>`<tr class="${b.off?'cancel':''}"><td>#${b.no}</td><td>${when(b.at)}</td><td>${esc(locName(b.loc))}</td><td>${esc(b.by||'')}</td><td>${b.mode}</td><td class="n">${rs(b.total)}</td><td class="n"><button class="s" data-show="${b.no}">View</button> ${b.off?'<span class="tag">Cancelled</span>':`<button class="s" data-off="${b.no}">Cancel bill</button>`}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">No bills today yet</td></tr>'}</tbody></table></div>`;
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -260,16 +289,22 @@ document.addEventListener('click',e=>{
   if(d.go){page=d.go;render()} else if(d.add)add(d.add);
   else if(d.del){cart.splice(+d.del,1);drawCart()} else if(d.mode){mode=d.mode;drawSide()}
   else if('item'in d)itemForm(d.item);
-  else if(d.move){if(cart.length)return toast('Save or clear the current bill first');const i=db.items.find(x=>x.id===d.move);open(`<form data-form="move" data-id="${esc(i.id)}"><h2>Transfer ${esc(i.name)}</h2><p class="muted">From ${esc(locName(loc))}, ${st(i)} in stock</p><label>To<select name="to">${locOpts('',db.locs.filter(l=>l.id!==loc))}</select></label><label>Quantity<input name="qty" type="number" min="1" max="${st(i)}" step="1" required value="1"></label><div class="acts"><button type="button" data-act="close">Cancel</button><button class="p">Transfer</button></div></form>`)}
-  else if(d.act==='newloc')open(`<form data-form="newloc"><h2>Add location</h2><label>Location name<input name="name" required maxlength="40"></label><p class="muted">It starts with no stock. Add stock by transfer or by editing items there.</p><div class="acts"><button type="button" data-act="close">Cancel</button><button class="p">Save</button></div></form>`);
+  else if(d.move){if(cart.length)return toast('Save or clear the current bill first');const i=db.items.find(x=>x.id===d.move);open(`<form data-form="move" data-id="${esc(i.id)}"><h2>Transfer ${esc(i.name)}</h2><p class="muted">From ${esc(locName(loc))}, ${st(i)} in stock</p><label>To<select name="to">${locOpts('',openLocs().filter(l=>l.id!==loc))}</select></label><label>Quantity<input name="qty" type="number" min="1" max="${st(i)}" step="1" required value="1"></label><div class="acts"><button type="button" data-act="close">Cancel</button><button class="p">Transfer</button></div></form>`)}
+  else if(d.act==='newloc')open(`<form data-form="newloc"><h2>Add shop</h2><label>Shop name<input name="name" required maxlength="40"></label><p class="muted">It starts with no stock. Add stock by transfer or by editing items there.</p><div class="acts"><button type="button" data-act="close">Cancel</button><button class="p">Save</button></div></form>`);
   else if(d.show)showBill(+d.show);
   else if(d.print){$('#print').innerHTML=slip(db.bills.find(x=>x.no===+d.print));window.print()}
   else if(d.pay){const c=db.cust.find(x=>x.id===d.pay);open(`<form data-form="pay" data-id="${c.id}"><h2>Receive payment from ${esc(c.name)}</h2><label>Amount ₹ (due ${rs(due(c))})<input name="amt" type="number" min="0.01" max="${due(c)/100}" step="0.01" required value="${due(c)/100}"></label><div class="acts"><button type="button" data-act="close">Cancel</button><button class="p">Save payment</button></div></form>`)}
+  else if(d.off&&db.locs.find(l=>l.id===db.bills.find(x=>x.no===+d.off).loc)?.off)toast('This shop is deleted. Restore it first in My shops.');
   else if(d.off)open(`<h2>Cancel bill #${d.off}?</h2><p>The items go back into stock and the bill is left out of the sales totals.</p><div class="acts"><button data-act="close">Keep bill</button><button class="p" data-offok="${d.off}">Cancel bill</button></div>`);
   else if(d.offok){const x=db.bills.find(y=>y.no===+d.offok);if(!x.off){x.off=true;x.lines.forEach(l=>{const i=db.items.find(y=>y.id===l.id);if(i)i.stocks[x.loc]=st(i,x.loc)+l.qty})}save();$('#dlg').close();render();toast('Bill cancelled')}
   else if(d.act==='save')saveBill(); else if(d.act==='close')$('#dlg').close();
   else if(d.act==='newcust')open(`<form data-form="cust"><h2>New customer</h2><label>Name<input name="name" required></label><label>Phone<input name="phone" inputmode="tel"></label><label>Opening due ₹<input name="open" type="number" min="0" step="0.01" value="0"></label><div class="acts"><button type="button" data-act="close">Cancel</button><button class="p">Save</button></div></form>`);
-  else if(d.act==='shop')open(`<form data-form="shop"><h2>Shop name</h2><label>This name is printed on bills<input name="shop" required maxlength="40" value="${esc(db.shop)}"></label><div class="acts"><button type="button" data-act="close">Cancel</button><button class="p">Save</button></div></form>`);
+  else if(d.openshop){if(cart.length)return toast('Save or clear the current bill first');loc=d.openshop;page='bill';render()}
+  else if(d.delshop){if(d.delshop===loc&&cart.length)return toast('Save or clear the current bill first');deleteForm(d.delshop)}
+  else if(d.restore){const l=db.locs.find(x=>x.id===d.restore);if(openLocs().some(x=>x.name.toLowerCase()===l.name.toLowerCase()))return toast('You already have a shop with this name');delete l.off;save();render();toast('Shop restored')}
+  else if(d.act==='myname')open(`<form data-form="myname"><h2>Edit name</h2><label>Your name, printed on bills as "Billed by"<input name="name" required maxlength="40" value="${esc(user.name)}"></label><div class="acts"><button type="button" data-act="close">Cancel</button><button class="p">Save</button></div></form>`);
+  else if(d.act==='password')open(`<form data-form="password"><h2>Change password</h2><label>Current password<input name="current" type="password" required autocomplete="current-password"></label><label>New password<input name="pass" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters"></label><label>Confirm new password<input name="again" type="password" required autocomplete="new-password"></label><p class="err" role="alert"></p><div class="acts"><button type="button" data-act="close">Cancel</button><button class="p">Save</button></div></form>`);
+  else if(d.act==='shop')open(`<form data-form="shop"><h2>Business details</h2><label>Business name, printed on bills<input name="shop" required maxlength="40" value="${esc(db.shop)}"></label><label>Mobile number, printed on bills<input name="phone" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" title="Enter a 10-digit mobile number" value="${esc(db.phone)}"></label><div class="acts"><button type="button" data-act="close">Cancel</button><button class="p">Save</button></div></form>`);
   else if(d.act==='reset')open(`<h2>Reset demo?</h2><p>Bills, items and customers you added will be removed, and the sample data will come back.</p><div class="acts"><button data-act="close">Cancel</button><button class="p" data-act="resetok">Reset demo</button></div>`);
   else if(d.act==='resetok'&&tenant==='demo'){db=seed();loc='L1';repLoc='all';cart=[];disc=0;mode='Cash';cust='';page='bill';save();$('#dlg').close();render()}
 });
@@ -277,18 +312,25 @@ document.addEventListener('submit',e=>{
   e.preventDefault();const f=e.target,v=Object.fromEntries(new FormData(f)),k=f.dataset.form,id=f.dataset.id;
   if(k==='login')return doLogin(f,v);
   if(k==='signup')return doSignup(v);
-  if(!user||(['item','shop','move','newloc'].includes(k)&&!isOwner()))return;
+  if(!user||(['item','shop','move','newloc','delshop','myname','password'].includes(k)&&!isOwner()))return;
   if(k==='item'){const code=v.code.trim(),bar=v.bar.trim();if(!v.name.trim()||!code)return toast('Enter a name and code');
     if(db.items.some(i=>i.id!==id&&(i.code===code||(bar&&i.bar===bar))))return toast('This code or barcode is already in use');
     const part=v.part.trim();if(!part)return toast('Enter a part number');
     if(db.items.some(i=>i.id!==id&&i.part.toLowerCase()===part.toLowerCase()))return toast('This part number is already in use');
     const n={code,bar,part,fit:v.fit.trim(),name:v.name.trim(),cost:paise(v.cost),rate:paise(v.rate),gst:+v.gst,min:+v.min};
     const i=db.items.find(x=>x.id===id);const x=i?Object.assign(i,n):{id:'i'+Date.now(),stocks:{},racks:{},...n};x.stocks[loc]=+v.stock;x.racks[loc]=v.rack.trim();if(!i)db.items.push(x)}
-  else if(k==='move'){const i=db.items.find(x=>x.id===id),q=+v.qty;if(q<1||q>st(i)||!db.locs.some(l=>l.id===v.to)||v.to===loc)return toast('Check the quantity');i.stocks[v.to]=st(i,v.to)+q;i.stocks[loc]-=q;save();$('#dlg').close();render();return toast(`${q} moved to ${locName(v.to)}`)}
-  else if(k==='newloc'){const n=v.name.trim();if(!n)return toast('Enter a name');if(db.locs.some(l=>l.name.toLowerCase()===n.toLowerCase()))return toast('This location already exists');db.locs.push({id:'L'+Date.now(),name:n})}
+  else if(k==='move'){const i=db.items.find(x=>x.id===id),q=+v.qty;if(q<1||q>st(i)||!openLocs().some(l=>l.id===v.to)||v.to===loc)return toast('Check the quantity');i.stocks[v.to]=st(i,v.to)+q;i.stocks[loc]-=q;save();$('#dlg').close();render();return toast(`${q} moved to ${locName(v.to)}`)}
+  else if(k==='newloc'){const n=v.name.trim();if(!n)return toast('Enter a name');if(openLocs().some(l=>l.name.toLowerCase()===n.toLowerCase()))return toast('You already have a shop with this name');db.locs.push({id:'L'+Date.now(),name:n})}
   else if(k==='cust'){if(!v.name.trim())return toast('Enter a name');const c={id:'c'+Date.now(),name:v.name.trim(),phone:v.phone.trim(),open:paise(v.open)};db.cust.push(c);if(page==='bill')cust=c.id}
   else if(k==='pay')db.pay.push({cust:id,amt:paise(v.amt),loc,at:Date.now()});
-  else if(k==='shop')db.shop=v.shop.trim()||db.shop;
+  else if(k==='shop'){db.shop=v.shop.trim()||db.shop;db.phone=v.phone.trim()}
+  else if(k==='myname'){if(!v.name.trim())return toast('Enter a name');if(!saveAccount({name:v.name.trim()}))return}
+  else if(k==='password')return changePassword(f,v);
+  else if(k==='delshop'){
+    const l=db.locs.find(x=>x.id===id),rest=openLocs().filter(x=>x.id!==id);if(!l||l.off||!rest.length)return;
+    if(v.to)db.items.forEach(i=>{const q=st(i,id);if(q){i.stocks[v.to]=st(i,v.to)+q;i.stocks[id]=0}});
+    l.off=Date.now();if(loc===id)loc=rest[0].id;if(repLoc===id)repLoc='all';
+    save();$('#dlg').close();render();return toast('Shop deleted')}
   save();$('#dlg').close();render();toast('Saved');
 });
 document.addEventListener('input',e=>{const t=e.target;
@@ -311,7 +353,7 @@ document.addEventListener('keydown',e=>{
     else if(e.key==='Enter'&&hits[hit]){e.preventDefault();add(hits[hit].id)}
     else if(e.key==='Escape'){e.target.value='';drawHits()}}
 });
-loadDb(user?.tenant||'demo');
+loadDb(user?.tenant||'demo');if(!user?.loc)loc=openLocs()[0].id;
 /* Keeps the open page and the unsaved bill when the browser is refreshed. */
 const UI='billing-ui';
 function restoreUi(){
@@ -320,7 +362,7 @@ function restoreUi(){
   if(!user){signup=!!s.signup;return}
   if(s.tenant!==tenant)return;
   if(PAGES[s.page])page=s.page;
-  if(isOwner()&&db.locs.some(l=>l.id===s.loc))loc=s.loc;
+  if(isOwner()&&openLocs().some(l=>l.id===s.loc))loc=s.loc;
   if(s.repLoc==='all'||db.locs.some(l=>l.id===s.repLoc))repLoc=s.repLoc;
   cart=s.cart.filter(l=>{const i=db.items.find(x=>x.id===l.id);if(!i||st(i)<1)return false;l.qty=Math.min(l.qty,st(i));return true});
   disc=s.disc;mode=s.mode;cust=db.cust.some(c=>c.id===s.cust)?s.cust:'';
