@@ -85,7 +85,9 @@ dialog::backdrop{background:#0b1612a0}
 .try{border-top:1px solid var(--line);margin-top:18px;padding-top:14px;font-size:13px;color:var(--soft)}
 .try div{display:flex;gap:8px;margin-top:8px}
 .try button{flex:1;color:var(--ink)}
-@media(max-width:900px){.bill{grid-template-columns:1fr}.app{grid-template-columns:1fr}nav{position:static;height:auto;flex-direction:row;overflow-x:auto;padding:8px}nav b,nav small{display:none}nav label{min-width:130px}nav .end{margin:0}nav button{white-space:nowrap}main{padding:12px}}
+@media(max-width:900px){.bill,.app{grid-template-columns:minmax(0,1fr)}.app{grid-template-rows:auto 1fr}nav{position:static;height:auto;flex-direction:row;overflow-x:auto;padding:8px}nav b,nav small{display:none}nav label{min-width:130px}nav .end{margin:0}nav button{white-space:nowrap}main{padding:12px}}
+@media(max-width:600px){#login{grid-template-columns:minmax(0,1fr);justify-items:center;padding:12px}#login form{padding:20px}#login .two{grid-template-columns:minmax(0,1fr)}#login .two>span{display:none}.card{padding:12px}
+#cart table,#cart tbody{display:block}#cart thead{display:none}#cart tr{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}#cart td{border:0;padding:0}#cart td:first-child{grid-column:1/-1}#cart td input{width:68px}input,select{font-size:16px}}
 @media print{@page{size:80mm auto;margin:3mm}body{background:#fff}.app,#login,dialog,#toast{display:none!important}#print{display:block}}
 </style>
 </head>
