@@ -144,12 +144,12 @@ const due=c=>c.open+db.bills.filter(b=>b.cust===c.id&&b.mode==='Credit'&&!b.off)
 let page='bill',cart=[],disc=0,mode='Cash',cust='',hit=0,hits=[],timer;
 const PAGES={bill:'New bill',stock:'Stock',credit:'Customer credit',report:"Today's report"};
 /* Demo only: logins live in this browser. The real product must check them on a server. */
-const USERS={};
+const USERS={demo:{name:"Owner",owner:true,salt:"07165c7c-25d6-4d01-b18a-61b5fc013607",hash:"a8ce41882eea489a1c946ae1ff3a8bd213830fe009386055a2d7b0ffc9827e79"}};
 const locName=id=>db.locs.find(l=>l.id===id)?.name||'';
 const locOpts=(sel,list=db.locs)=>list.map(l=>`<option value="${l.id}" ${l.id===sel?'selected':''}>${esc(l.name)}</option>`).join('');
 let repLoc='all';
 const ACC='billing-demo-accounts',accounts=()=>readStore(ACC)||{};
-const findUser=k=>k&&Object.hasOwn(USERS,k)?USERS[k]:k&&Object.hasOwn(accounts(),k)?accounts()[k]:null;
+const findUser=k=>k&&Object.hasOwn(accounts(),k)?accounts()[k]:k&&Object.hasOwn(USERS,k)?USERS[k]:null;
 async function hash(pass,salt){
   const e=new TextEncoder(),key=await crypto.subtle.importKey('raw',e.encode(pass),'PBKDF2',false,['deriveBits']);
   return Array.from(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:e.encode(salt),iterations:200000},key,256)),b=>b.toString(16).padStart(2,'0')).join('');
@@ -326,7 +326,7 @@ function restoreUi(){
   disc=s.disc;mode=s.mode;cust=db.cust.some(c=>c.id===s.cust)?s.cust:'';
 }
 addEventListener('pagehide',()=>{try{sessionStorage.setItem(UI,JSON.stringify({signup,tenant,page,loc,repLoc,cart,disc,mode,cust}))}catch(e){}});
-signup=!Object.keys(accounts()).length;restoreUi();if(user)save();render();
+restoreUi();if(user)save();render();
 </script>
 </body>
 </html>
