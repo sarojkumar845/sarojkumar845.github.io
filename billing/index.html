@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Auto Parts Billing</title>
+<style>
+:root{--ink:#18231f;--soft:#5d6a64;--line:#d9dfda;--bg:#eef1ed;--card:#fff;--main:#0b5d46;--main-d:#084633;--tint:#e2efe9;--warn:#a34a00;--warnbg:#fdeedd;--bad:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:7px;padding:8px 13px}
+button:hover{border-color:var(--main)}
+button.p{background:var(--main);border-color:var(--main);color:#fff;font-weight:600}
+button.p:hover{background:var(--main-d)}
+button.s{padding:4px 9px;font-size:13px}
+input,select{border:1px solid #bcc6c0;border-radius:7px;padding:8px 10px;background:#fff;width:100%}
+:focus-visible{outline:3px solid #7cc4aa;outline-offset:1px}
+.app{display:grid;grid-template-columns:190px minmax(0,1fr);min-height:100vh}
+nav{background:var(--ink);color:#fff;padding:18px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;overflow-y:auto}
+nav b{font-size:17px;padding:0 10px}
+nav small{color:#a9b8b0;padding:0 10px 14px}
+nav button{background:none;border:0;color:#d5dfda;text-align:left;padding:10px}
+nav button:hover{background:#2a3933}
+nav button.on{background:var(--main);color:#fff;font-weight:600}
+nav .end{margin-top:auto;font-size:13px}
+main{padding:20px;min-width:0}
+h1{font-size:21px;margin:0 0 14px}
+h2{font-size:16px;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.bill{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px;align-items:start}
+.find{position:relative;margin-bottom:12px}
+.find input{font-size:17px;padding:12px}
+.hits{position:absolute;z-index:5;left:0;right:0;top:100%;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px #0002;overflow:hidden}
+.hits button{display:flex;justify-content:space-between;gap:12px;width:100%;border:0;border-radius:0;text-align:left}
+.hits button.on,.hits button:hover{background:var(--tint)}
+.hits div{padding:10px 13px;color:var(--soft)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{font-size:13px;color:var(--soft);font-weight:600;text-align:left;border-bottom:1px solid var(--line);padding:7px 8px;white-space:nowrap}
+td{padding:8px;border-bottom:1px solid #edf0ed}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td input{width:78px;text-align:right;padding:5px 7px}
+.muted{color:var(--soft);font-size:13px}
+.empty{padding:34px 10px;text-align:center;color:var(--soft)}
+.row{display:flex;justify-content:space-between;gap:10px;padding:4px 0}
+.total{font-size:29px;font-weight:700;border-top:2px solid var(--ink);margin-top:8px;padding-top:8px;align-items:baseline}
+.total span:first-child{font-size:16px}
+label{display:block;font-size:13px;color:var(--soft);margin-top:10px}
+label input,label select{margin-top:3px;color:var(--ink);font-size:15px}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.modes button.on{background:var(--tint);border-color:var(--main);font-weight:600}
+.bar{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.bar input{max-width:300px}
+.tag{font-size:12px;border-radius:5px;padding:2px 7px;background:var(--warnbg);color:var(--warn);white-space:nowrap}
+.due{color:var(--bad);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin-bottom:16px}
+.stats strong{display:block;font-size:23px;font-variant-numeric:tabular-nums}
+.cancel td{color:#8b958f;text-decoration:line-through}
+.cancel td:last-child{text-decoration:none}
+dialog{border:0;border-radius:12px;padding:20px;width:min(440px,94vw);box-shadow:0 20px 60px #0005}
+dialog::backdrop{background:#0b1612a0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.acts{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+#toast.on{opacity:1}
+.slip{font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;width:270px;margin:auto;color:#000}
+.slip h3{text-align:center;margin:0;font-size:16px}
+.slip p{text-align:center;margin:0}
+.slip hr{border:0;border-top:1px dashed #000}
+.slip td,.slip th{border:0;padding:1px 0;color:#000;font-size:12px}
+#print{display:none}
+[hidden]{display:none!important}
+#login{min-height:100vh;display:grid;place-items:center;padding:20px;background:var(--ink)}
+#login form{background:#fff;border-radius:12px;padding:28px;width:min(380px,100%)}
+.link{border:0;background:none;color:var(--main);font-weight:600;padding:4px;text-decoration:underline}
+.swap{text-align:center;margin-top:12px;font-size:14px}
+#login form.wide{width:min(520px,100%)}
+#login h1{margin:0;font-size:24px}
+#login .p{width:100%;padding:12px;margin-top:18px}
+#login .err{color:var(--bad);font-size:14px;min-height:21px;margin:10px 0 0}
+#login label.show{display:flex;align-items:center;gap:7px;color:var(--ink)}
+#login label.show input{width:auto;margin:0}
+.try{border-top:1px solid var(--line);margin-top:18px;padding-top:14px;font-size:13px;color:var(--soft)}
+.try div{display:flex;gap:8px;margin-top:8px}
+.try button{flex:1;color:var(--ink)}
+@media(max-width:900px){.bill{grid-template-columns:1fr}.app{grid-template-columns:1fr}nav{position:static;height:auto;flex-direction:row;overflow-x:auto;padding:8px}nav b,nav small{display:none}nav label{min-width:130px}nav .end{margin:0}nav button{white-space:nowrap}main{padding:12px}}
+@media print{@page{size:80mm auto;margin:3mm}body{background:#fff}.app,#login,dialog,#toast{display:none!important}#print{display:block}}
+</style>
+</head>
+<body>
+<div id="login" hidden></div><div class="app" hidden><nav id="nav"></nav><main id="main"></main></div>
+<dialog id="dlg"></dialog><div id="toast" role="status"></div><div id="print"></div>
+<script>
+const KEY='billing-demo-autoparts-v2', $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rs=p=>(p<0?'-':'')+'₹'+(Math.abs(p)/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+let loc='L1';
+const st=(i,l=loc)=>i.stocks[l]??0, rack=i=>i.racks[loc]??'';
+const text=i=>[i.name,i.part,i.fit,i.code].join(' ').toLowerCase();
+const finds=(i,v)=>i.bar===v||v.split(/\s+/).every(w=>text(i).includes(w));
+const paise=v=>Math.round((parseFloat(v)||0)*100);
+const day=d=>{d=new Date(d);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const when=d=>new Date(d).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+
+function seed(){
+  const I=[["1001", "8901002000001", "Brake Shoe Rear", "BS-SPL-01", "Hero Splendor", "A1", 14500, 26000, 24], ["1002", "8901002000002", "Brake Pad Front", "BP-PUL-02", "Bajaj Pulsar 150", "A2", 17500, 32000, 16], ["1003", "8901002000003", "Clutch Plate Set", "CP-SPL-03", "Hero Splendor", "A3", 32000, 54000, 8], ["1004", "8901002000004", "Chain Sprocket Kit", "CS-PUL-04", "Bajaj Pulsar 150", "B1", 78000, 125000, 6], ["1005", "8901002000005", "Spark Plug", "SP-UNI-05", "Hero Splendor, Honda Shine", "B2", 7000, 12000, 50], ["1006", "8901002000006", "Air Filter", "AF-ACT-06", "Honda Activa", "B3", 11000, 21000, 18], ["1007", "8901002000007", "Oil Filter", "OF-SWF-07", "Maruti Swift", "B4", 9500, 18000, 20], ["1008", "8901002000008", "Engine Oil 10W-30 1L", "EO-UNI-08", "Universal 2-wheeler", "C1", 31000, 45000, 30], ["1009", "8901002000009", "Headlight Bulb 35W", "HB-UNI-09", "Universal 2-wheeler", "C2", 6000, 12000, 3], ["1010", "8901002000010", "Battery 12V 5Ah", "BT-ACT-10", "Honda Activa, TVS Jupiter", "C3", 88000, 135000, 5], ["1011", "8901002000011", "Side Mirror Pair", "SM-SPL-11", "Hero Splendor", "D1", 15000, 28000, 12], ["1012", "8901002000012", "Clutch Cable", "CC-PUL-12", "Bajaj Pulsar 150", "D2", 8000, 16000, 15], ["1013", "8901002000013", "Wiper Blade Pair", "WB-SWF-13", "Maruti Swift", "D3", 24000, 42000, 9], ["1014", "8901002000014", "Tyre Tube 2.75-18", "TT-SPL-14", "Hero Splendor", "E1", 21000, 34000, 4], ["1015", "8901002000015", "Brake Fluid 250ml", "BF-UNI-15", "Universal", "C4", 7500, 13500, 14]];
+  const db={shop:'My Auto Parts',next:1,items:I.map(([code,bar,name,part,fit,rk,cost,rate,n],k)=>({id:code,code,bar,name,part,fit,racks:{L1:rk,L2:'R'+(k+1)},cost,rate,gst:18,stocks:{L1:n,L2:[6,0,12,9,20,3,0,10,15,2,7,4,11,8,6][k]},min:5})),locs:[{id:'L1',name:'Main Shop'},{id:'L2',name:'City Branch'}],
+    cust:[{id:'c1',name:'Ramesh Garage',phone:'',open:85000},{id:'c2',name:'City Bike Service',phone:'',open:0}],pay:[],bills:[]};
+  const now=Date.now();
+  [[[['1001',1],['1008',2]],'Cash','',3],[[['1005',2]],'UPI','',2],[[['1004',1],['1012',1]],'Credit','c2',1,'L2']].forEach(([l,m,c,h,where='L1'])=>
+    commit(db,l.map(([id,qty])=>({id,qty,rate:db.items.find(i=>i.id===id).rate})),0,m,c,now-h*6e5,where==='L2'?'City staff':'Owner',where));
+  return db;
+}
+/* Rates include GST, so tax is taken out of the discounted line amount. */
+function totals(db,lines,disc){
+  const gross=lines.reduce((a,l)=>a+Math.round(l.qty*l.rate),0); disc=Math.min(Math.max(disc,0),gross);
+  let left=disc,tax=0,cost=0;
+  const out=lines.map((l,n)=>{const it=db.items.find(i=>i.id===l.id),g=Math.round(l.qty*l.rate);
+    const d=n===lines.length-1?left:Math.min(left,gross?Math.round(disc*g/gross):0); left-=d;
+    const net=g-d,t=net-Math.round(net*100/(100+it.gst)); tax+=t; cost+=it.cost*l.qty;
+    return{id:l.id,name:it.name,part:it.part,qty:l.qty,rate:l.rate,gst:it.gst,amt:g,net,tax:t}});
+  return{lines:out,gross,disc,total:gross-disc,tax,profit:gross-disc-tax-cost};
+}
+function commit(db,lines,disc,mode,cust,at,by,where){
+  const t=totals(db,lines,disc),b={no:db.next++,at,mode,cust,by,loc:where,...t};
+  t.lines.forEach(l=>{const i=db.items.find(i=>i.id===l.id);i.stocks[where]=st(i,where)-l.qty}); db.bills.unshift(b); return b;
+}
+let db,tenant='demo';
+const dataKey=()=>tenant==='demo'?KEY:KEY+':'+tenant;
+const readStore=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const loadDb=x=>{tenant=x;db=readStore(dataKey())||(x==='demo'?seed():newShop({shop:'My Shop',location:'Main Shop'}))};
+const save=()=>{try{localStorage.setItem(dataKey(),JSON.stringify(db));return true}catch(e){toast('Could not save data');return false}};
+function newShop({shop,phone='',location,sample}){
+  const items=sample?seed().items.map(i=>({...i,stocks:{L1:10},racks:{L1:i.racks.L1}})):[];
+  return{shop,phone,next:1,items,locs:[{id:'L1',name:location}],cust:[],pay:[],bills:[]};
+}
+const others=i=>db.locs.filter(l=>l.id!==loc&&st(i,l.id)>0).map(l=>`${esc(l.name)}: ${st(i,l.id)}`).join(', ');
+const due=c=>c.open+db.bills.filter(b=>b.cust===c.id&&b.mode==='Credit'&&!b.off).reduce((a,b)=>a+b.total,0)-db.pay.filter(p=>p.cust===c.id).reduce((a,p)=>a+p.amt,0);
+
+let page='bill',cart=[],disc=0,mode='Cash',cust='',hit=0,hits=[],timer;
+const PAGES={bill:'New bill',stock:'Stock',credit:'Customer credit',report:"Today's report"};
+/* Demo only: logins live in this browser. The real product must check them on a server. */
+const USERS={};
+const locName=id=>db.locs.find(l=>l.id===id)?.name||'';
+const locOpts=(sel,list=db.locs)=>list.map(l=>`<option value="${l.id}" ${l.id===sel?'selected':''}>${esc(l.name)}</option>`).join('');
+let repLoc='all';
+const ACC='billing-demo-accounts',accounts=()=>readStore(ACC)||{};
+const findUser=k=>k&&Object.hasOwn(USERS,k)?USERS[k]:k&&Object.hasOwn(accounts(),k)?accounts()[k]:null;
+async function hash(pass,salt){
+  const e=new TextEncoder(),key=await crypto.subtle.importKey('raw',e.encode(pass),'PBKDF2',false,['deriveBits']);
+  return Array.from(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:e.encode(salt),iterations:200000},key,256)),b=>b.toString(16).padStart(2,'0')).join('');
+}
+let user=null,signup=false;try{user=findUser(sessionStorage.getItem('billing-user'))}catch(e){}
+if(user?.loc)loc=user.loc;
+const setUser=k=>{user=findUser(k);loadDb(user?.tenant||'demo');loc=user?.loc||'L1';repLoc='all';try{k?sessionStorage.setItem('billing-user',k):sessionStorage.removeItem('billing-user')}catch(e){}};
+const isOwner=()=>!!user&&user.owner;
+const OWNER_ACTS=['newloc','shop','reset','resetok'];
+const denied=d=>!isOwner()&&('item'in d||d.move||d.off||d.offok||d.go==='report'||OWNER_ACTS.includes(d.act));
+function vSignup(){
+  $('#login').innerHTML=`<form class="wide" data-form="signup"><h1>Create your account</h1><div class="muted">Your shop gets its own items, bills and customers</div><div class="two"><label>Shop name<input name="shop" required maxlength="40" autocomplete="organization"></label><label>First location<input name="location" required maxlength="40" value="Main Shop"></label><label>Your name<input name="name" required maxlength="40" autocomplete="name"></label><label>Mobile number<input name="phone" required inputmode="numeric" pattern="[0-9]{10}" maxlength="10" title="Enter a 10-digit mobile number" autocomplete="tel-national"></label><label>Username<input name="user" required minlength="4" maxlength="20" pattern="[A-Za-z0-9_]+" title="Use letters, numbers and _ only" autocomplete="username" autocapitalize="none"></label><span></span><label>Password<input name="pass" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters"></label><label>Confirm password<input name="again" type="password" required autocomplete="new-password"></label></div><label class="show"><input type="checkbox" name="sample" checked>Add sample auto parts so I can try it now</label><p class="err" role="alert" id="err"></p><button class="p">Create account</button><div class="swap">Already have an account? <button type="button" class="link" data-act="tologin">Log in</button></div><p class="muted">Free trial: your account and data are saved only in this browser and are lost if its data is cleared. Do not reuse a password from another site.</p></form>`;
+  $('#login [name=shop]').focus();
+}
+const fail=m=>{$('#err').textContent=m};
+async function doSignup(v){
+  const u=v.user.trim().toLowerCase(),clean=k=>v[k].trim();
+  if(!clean('shop')||!clean('location')||!clean('name'))return fail('Fill in the shop, location and your name');
+  if(findUser(u))return fail('This username is already taken');
+  if(v.pass!==v.again)return fail('The passwords do not match');
+  if(!window.crypto?.subtle)return fail('Sign up does not work in this browser. Open this file in Chrome or Edge.');
+  const salt=crypto.randomUUID(),id=crypto.randomUUID(),all=accounts();
+  all[u]={name:clean('name'),owner:true,tenant:id,salt,hash:await hash(v.pass,salt)};
+  const old=[tenant,db];tenant=id;db=newShop({shop:clean('shop'),phone:v.phone,location:clean('location'),sample:!!v.sample});
+  if(!save()){[tenant,db]=old;return fail('Could not save the account in this browser')}
+  try{localStorage.setItem(ACC,JSON.stringify(all))}catch(e){localStorage.removeItem(dataKey());[tenant,db]=old;return fail('Could not save the account in this browser')}
+  signup=false;setUser(u);page=v.sample?'bill':'stock';render();toast('Account created');
+}
+async function doLogin(f,v){
+  const u=v.user.trim().toLowerCase(),a=findUser(u);
+  const ok=a&&(a.hash?window.crypto?.subtle&&await hash(v.pass,a.salt)===a.hash:a.pass===v.pass);
+  if(!ok){fail('Wrong username or password');f.pass.value='';f.pass.focus();return}
+  setUser(u);page='bill';render();
+}
+function vLogin(){
+  if(signup)return vSignup();
+  $('#login').innerHTML=`<form data-form="login"><h1>Auto Parts Billing</h1><div class="muted">Log in to start billing</div><label>Username<input name="user" autocomplete="username" autocapitalize="none" required></label><label>Password<input name="pass" type="password" autocomplete="current-password" required></label><label class="show"><input type="checkbox" id="showpass">Show password</label><p class="err" role="alert" id="err"></p><button class="p">Log in</button><div class="swap">New here? <button type="button" class="link" data-act="tosignup">Create account</button></div><p class="muted">Free trial. Your data is saved only in this browser.</p></form>`;
+  $('#login [name=user]').focus();
+}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(timer);timer=setTimeout(()=>t.classList.remove('on'),2600)}
+function render(){
+  $('#login').hidden=!!user;$('.app').hidden=!user;
+  if(!user)return vLogin();
+  $('#login').innerHTML='';
+  if(page==='report'&&!isOwner())page='bill';
+  $('#nav').innerHTML=`<b>${esc(db.shop)}</b>${isOwner()?`<label style="margin:8px 0 14px;padding:0 4px;color:#a9b8b0">Location<select id="loc">${locOpts(loc)}</select></label>`:`<small>${esc(locName(loc))}</small>`}`+Object.entries(PAGES).filter(([k])=>k!=='report'||isOwner()).map(([k,v])=>`<button data-go="${k}" class="${k===page?'on':''}">${v}</button>`).join('')+`<small class="end" style="padding-bottom:4px">Logged in as ${esc(user.name)}</small>${isOwner()?'<button style="font-size:13px" data-act="newloc">+ Add location</button><button style="font-size:13px" data-act="shop">Shop name</button>'+(tenant==='demo'?'<button style="font-size:13px" data-act="reset">Reset demo</button>':''):''}<button style="font-size:13px" data-act="logout">Log out</button>`;
+  ({bill:vBill,stock:vStock,credit:vCredit,report:vReport})[page]();
+}
+function vBill(){
+  $('#main').innerHTML=`<h1>New bill #${db.next} · ${esc(locName(loc))}</h1><div class="bill"><div class="card"><div class="find"><input id="q" autocomplete="off" aria-label="Find item" placeholder="Part name, part number, vehicle or barcode (F2)"><div id="hits"></div></div><div class="scroll" id="cart"></div></div><div class="card" id="side"></div></div>`;
+  drawCart(); $('#q').focus();
+}
+function drawCart(){
+  $('#cart').innerHTML=cart.length?`<table><thead><tr><th>Item</th><th class="n">Qty</th><th class="n">Rate ₹</th><th class="n">Amount</th><th></th></tr></thead><tbody>${cart.map((l,n)=>{const i=db.items.find(x=>x.id===l.id);return`<tr><td>${esc(i.name)}<div class="muted">${esc(i.part)} · ${esc(i.fit)}<br>Rack ${esc(rack(i))||"-"} · stock ${st(i)} · GST ${i.gst}%</div></td><td class="n"><input type="number" min="1" step="1" data-qty="${n}" aria-label="Qty ${esc(i.name)}" value="${l.qty}"></td><td class="n"><input type="number" min="0" step="0.01" data-rate="${n}" aria-label="Rate ${esc(i.name)}" value="${l.rate/100}"></td><td class="n">${rs(Math.round(l.qty*l.rate))}</td><td class="n"><button class="s" data-del="${n}" aria-label="Remove ${esc(i.name)}">✕</button></td></tr>`}).join('')}</tbody></table>`:`<div class="empty">No items yet. Type an item above, such as "brake pad", "SP-UNI-05" or "Splendor", and press Enter.</div>`;
+  drawSide();
+}
+function drawSide(){
+  const t=totals(db,cart,disc);
+  $('#side').innerHTML=`<div class="row"><span>Subtotal</span><span class="n">${rs(t.gross)}</span></div><label>Discount ₹<input id="disc" type="number" min="0" step="0.01" value="${disc?disc/100:''}" placeholder="0"></label><div class="row" style="margin-top:8px"><span class="muted">GST included</span><span class="n muted" id="tx">${rs(t.tax)}</span></div><div class="row total"><span>Total</span><span class="n" id="tot">${rs(t.total)}</span></div><div class="modes">${['Cash','UPI','Credit'].map(m=>`<button data-mode="${m}" aria-pressed="${m===mode}" class="${m===mode?'on':''}">${m}</button>`).join('')}</div>${mode==='Credit'?`<label>Customer<select id="cust"><option value="">Select customer</option>${db.cust.map(c=>`<option value="${c.id}" ${c.id===cust?'selected':''}>${esc(c.name)} (due ${rs(due(c))})</option>`).join('')}</select></label><button class="s" style="margin-top:8px" data-act="newcust">+ New customer</button>`:''}<button class="p" style="width:100%;margin-top:16px;padding:13px" data-act="save">Save bill (F9)</button>`;
+}
+function drawHits(){
+  const v=$('#q').value.trim().toLowerCase();
+  hits=v?db.items.filter(i=>finds(i,v)).slice(0,7):[]; hit=Math.min(hit,Math.max(hits.length-1,0));
+  $('#hits').innerHTML=!v?'':`<div class="hits" style="padding:0">${hits.length?hits.map((i,n)=>`<button data-add="${i.id}" class="${n===hit?'on':''}"><span>${esc(i.name)} <span class="muted">${esc(i.part)} · ${esc(i.fit)}</span></span><span style="white-space:nowrap">${rs(i.rate)} <span class="muted">stock ${st(i)}${!st(i)&&others(i)?" · "+others(i):""}</span></span></button>`).join(''):'<div>Item not found. Add it on the Stock page.</div>'}</div>`;
+}
+function add(id){
+  const i=db.items.find(x=>x.id===id),l=cart.find(x=>x.id===id),q=(l?l.qty:0)+1;
+  if(q>st(i))toast(`${i.name}: only ${st(i)} in stock here`); else if(l)l.qty=q; else cart.push({id,qty:1,rate:i.rate});
+  $('#q').value='';hit=0;drawHits();drawCart();$('#q').focus();
+}
+function saveBill(){
+  if(!cart.length)return toast('Add an item first');
+  if(mode==='Credit'&&!cust)return toast('Select a customer for a credit sale');
+  const b=commit(db,cart,disc,mode,mode==='Credit'?cust:'',Date.now(),user.name,loc);
+  cart=[];disc=0;mode='Cash';cust='';save();render();showBill(b.no);
+}
+function slip(b){
+  const c=db.cust.find(x=>x.id===b.cust),half=Math.floor(b.tax/2);
+  return`<div class="slip"><h3>${esc(db.shop)}</h3><p>DEMO BILL${b.off?' (CANCELLED)':''}</p><p>${esc(locName(b.loc))}</p>${db.phone?`<p>Ph: ${esc(db.phone)}</p>`:''}<hr>Bill #${b.no}<br>${when(b.at)}${b.by?'<br>Billed by: '+esc(b.by):''}${c?'<br>Customer: '+esc(c.name):''}<hr><table>${b.lines.map(l=>`<tr><td colspan="2">${esc(l.name)}${l.part?"<br>&nbsp;"+esc(l.part):""}</td></tr><tr><td>&nbsp;${l.qty} x ${rs(l.rate)} (${l.gst}%)</td><td class="n">${rs(l.amt)}</td></tr>`).join('')}</table><hr><table>${b.disc?`<tr><td>Discount</td><td class="n">-${rs(b.disc)}</td></tr>`:''}<tr><td>Taxable</td><td class="n">${rs(b.total-b.tax)}</td></tr><tr><td>CGST</td><td class="n">${rs(half)}</td></tr><tr><td>SGST</td><td class="n">${rs(b.tax-half)}</td></tr><tr><th>TOTAL</th><th class="n">${rs(b.total)}</th></tr><tr><td>Payment</td><td class="n">${b.mode}</td></tr></table><hr><p>Thank you!</p></div>`;
+}
+function showBill(no){const b=db.bills.find(x=>x.no===no);open(`${slip(b)}<div class="acts"><button data-act="close">Close</button><button class="p" data-print="${no}">Print</button></div>`)}
+function open(h){$('#dlg').innerHTML=h;if(!$('#dlg').open)$('#dlg').showModal()}
+function vStock(){
+  const low=db.items.filter(i=>st(i)<=i.min).length;
+  $('#main').innerHTML=`<div class="bar"><h1 style="margin:0">Stock · ${esc(locName(loc))}</h1>${isOwner()?'<button class="p" data-item="">+ New item</button>':''}</div><div class="card"><div class="bar"><input id="sf" placeholder="Find item" aria-label="Find item">${low?`<span class="tag">${low} low in stock</span>`:''}</div><div class="scroll"><table><thead><tr><th>Part no.</th><th>Item</th><th>Vehicle</th><th>Rack</th>${isOwner()?'<th class="n">Cost</th>':''}<th class="n">Price</th><th class="n">GST</th><th class="n">Stock</th><th>Other locations</th><th></th></tr></thead><tbody id="sb"></tbody></table></div></div>`; stockRows('');
+}
+function stockRows(v){v=v.trim().toLowerCase();const r=db.items.filter(i=>finds(i,v));
+  $('#sb').innerHTML=r.map(i=>`<tr><td style="white-space:nowrap">${esc(i.part)}</td><td>${esc(i.name)}</td><td>${esc(i.fit)}</td><td>${esc(rack(i))}</td>${isOwner()?`<td class="n">${rs(i.cost)}</td>`:''}<td class="n">${rs(i.rate)}</td><td class="n">${i.gst}%</td><td class="n">${st(i)<=i.min?'<span class="tag">Low</span> ':''}${st(i)}</td><td class="muted">${others(i)||'-'}</td><td class="n">${isOwner()?`${st(i)>0&&db.locs.length>1?`<button class="s" data-move="${esc(i.id)}">Transfer</button> `:""}<button class="s" data-item="${esc(i.id)}">Edit</button>`:''}</td></tr>`).join('')||'<tr><td colspan="10" class="empty">No items found</td></tr>'}
+function itemForm(id){
+  const i=db.items.find(x=>x.id===id)||{code:'',bar:'',part:'',fit:'',racks:{},name:'',cost:0,rate:0,gst:18,stocks:{},min:5};
+  open(`<form data-form="item" data-id="${esc(id)}"><h2>${id?'Edit item':'New item'}</h2><label>Name<input name="name" required value="${esc(i.name)}"></label><div class="two"><label>Part number<input name="part" required value="${esc(i.part)}"></label><label>Vehicle / model<input name="fit" value="${esc(i.fit)}"></label><label>Rack<input name="rack" value="${esc(rack(i))}"></label><label>Item code<input name="code" required value="${esc(i.code)}"></label><label>Barcode<input name="bar" value="${esc(i.bar)}"></label><label>Cost price ₹ (excl. GST)<input name="cost" type="number" min="0" step="0.01" required value="${id?i.cost/100:''}"></label><label>Selling price ₹ (incl. GST)<input name="rate" type="number" min="0.01" step="0.01" required value="${id?i.rate/100:''}"></label><label>GST %<select name="gst">${[...new Set([0,5,18,40,i.gst])].sort((a,b)=>a-b).map(g=>`<option ${g===i.gst?'selected':''}>${g}</option>`).join('')}</select></label><label>Stock at ${esc(locName(loc))}<input name="stock" type="number" min="0" step="1" required value="${st(i)}"></label><label>Low stock alert at<input name="min" type="number" min="0" step="1" required value="${i.min}"></label></div><div class="acts"><button type="button" data-act="close">Cancel</button><button class="p">Save</button></div></form>`);
+}
+function vCredit(){
+  $('#main').innerHTML=`<div class="bar"><h1 style="margin:0">Customer credit</h1><button class="p" data-act="newcust">+ New customer</button></div><div class="stats"><div class="card">Total due<strong>${rs(db.cust.reduce((a,c)=>a+Math.max(due(c),0),0))}</strong></div></div><div class="card scroll"><table><thead><tr><th>Customer</th><th>Phone</th><th class="n">Due</th><th></th></tr></thead><tbody>${db.cust.map(c=>{const d=due(c);return`<tr><td>${esc(c.name)}</td><td>${esc(c.phone)||'<span class="muted">Not added</span>'}</td><td class="n ${d>0?'due':''}">${rs(d)}</td><td class="n"><button class="s" data-pay="${c.id}" ${d>0?'':'disabled'}>Receive payment</button></td></tr>`}).join('')}</tbody></table></div>`;
+}
+function vReport(){
+  const td=day(Date.now()),A=db.bills.filter(b=>day(b.at)===td),B=A.filter(b=>repLoc==='all'||b.loc===repLoc),ok=B.filter(b=>!b.off),sum=k=>ok.reduce((a,b)=>a+b[k],0),m=x=>ok.filter(b=>b.mode===x).reduce((a,b)=>a+b.total,0),got=db.pay.filter(p=>day(p.at)===td&&(repLoc==='all'||p.loc===repLoc)).reduce((a,p)=>a+p.amt,0);
+  $('#main').innerHTML=`<div class="bar"><h1 style="margin:0">Today's report</h1><select id="reploc" aria-label="Location" style="width:auto"><option value="all">All locations</option>${locOpts(repLoc)}</select></div><div class="stats"><div class="card">Sales<strong>${rs(sum('total'))}</strong><span class="muted">${ok.length} ${ok.length===1?'bill':'bills'}</span></div><div class="card">Profit<strong>${rs(sum('profit'))}</strong><span class="muted">After GST and item cost</span></div><div class="card">GST<strong>${rs(sum('tax'))}</strong></div><div class="card">Cash sales<strong>${rs(m('Cash'))}</strong></div><div class="card">UPI sales<strong>${rs(m('UPI'))}</strong></div><div class="card">Credit sales<strong>${rs(m('Credit'))}</strong></div><div class="card">Credit received<strong>${rs(got)}</strong></div></div>${repLoc==='all'?`<div class="card scroll" style="margin-bottom:16px"><h2>Sales by location</h2><table><thead><tr><th>Location</th><th class="n">Bills</th><th class="n">Sales</th><th class="n">Profit</th></tr></thead><tbody>${db.locs.map(l=>{const x=ok.filter(b=>b.loc===l.id),s=k=>x.reduce((a,b)=>a+b[k],0);return`<tr><td>${esc(l.name)}</td><td class="n">${x.length}</td><td class="n">${rs(s('total'))}</td><td class="n">${rs(s('profit'))}</td></tr>`}).join('')}</tbody></table></div>`:''}<div class="card scroll"><h2>Today's bills</h2><table><thead><tr><th>Bill</th><th>Time</th><th>Location</th><th>Billed by</th><th>Payment</th><th class="n">Total</th><th></th></tr></thead><tbody>${B.map(b=>`<tr class="${b.off?'cancel':''}"><td>#${b.no}</td><td>${when(b.at)}</td><td>${esc(locName(b.loc))}</td><td>${esc(b.by||'')}</td><td>${b.mode}</td><td class="n">${rs(b.total)}</td><td class="n"><button class="s" data-show="${b.no}">View</button> ${b.off?'<span class="tag">Cancelled</span>':`<button class="s" data-off="${b.no}">Cancel bill</button>`}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">No bills today yet</td></tr>'}</tbody></table></div>`;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(!user){if(d.act==='tosignup'||d.act==='tologin'){signup=d.act==='tosignup';render()}return}
+  if(denied(d))return toast('Only the owner can do this');
+  if(d.act==='logout'){
+    if(cart.length)return open(`<h2>Log out?</h2><p>The current bill is not saved and will be cleared.</p><div class="acts"><button data-act="close">Keep billing</button><button class="p" data-act="logoutok">Log out</button></div>`);
+    d.act='logoutok'}
+  if(d.act==='logoutok'){cart=[];disc=0;mode='Cash';cust='';page='bill';setUser(null);if($('#dlg').open)$('#dlg').close();return render()}
+  if(d.go){page=d.go;render()} else if(d.add)add(d.add);
+  else if(d.del){cart.splice(+d.del,1);drawCart()} else if(d.mode){mode=d.mode;drawSide()}
+  else if('item'in d)itemForm(d.item);
+  else if(d.move){if(cart.length)return toast('Save or clear the current bill first');const i=db.items.find(x=>x.id===d.move);open(`<form data-form="move" data-id="${esc(i.id)}"><h2>Transfer ${esc(i.name)}</h2><p class="muted">From ${esc(locName(loc))}, ${st(i)} in stock</p><label>To<select name="to">${locOpts('',db.locs.filter(l=>l.id!==loc))}</select></label><label>Quantity<input name="qty" type="number" min="1" max="${st(i)}" step="1" required value="1"></label><div class="acts"><button type="button" data-act="close">Cancel</button><button class="p">Transfer</button></div></form>`)}
+  else if(d.act==='newloc')open(`<form data-form="newloc"><h2>Add location</h2><label>Location name<input name="name" required maxlength="40"></label><p class="muted">It starts with no stock. Add stock by transfer or by editing items there.</p><div class="acts"><button type="button" data-act="close">Cancel</button><button class="p">Save</button></div></form>`);
+  else if(d.show)showBill(+d.show);
+  else if(d.print){$('#print').innerHTML=slip(db.bills.find(x=>x.no===+d.print));window.print()}
+  else if(d.pay){const c=db.cust.find(x=>x.id===d.pay);open(`<form data-form="pay" data-id="${c.id}"><h2>Receive payment from ${esc(c.name)}</h2><label>Amount ₹ (due ${rs(due(c))})<input name="amt" type="number" min="0.01" max="${due(c)/100}" step="0.01" required value="${due(c)/100}"></label><div class="acts"><button type="button" data-act="close">Cancel</button><button class="p">Save payment</button></div></form>`)}
+  else if(d.off)open(`<h2>Cancel bill #${d.off}?</h2><p>The items go back into stock and the bill is left out of the sales totals.</p><div class="acts"><button data-act="close">Keep bill</button><button class="p" data-offok="${d.off}">Cancel bill</button></div>`);
+  else if(d.offok){const x=db.bills.find(y=>y.no===+d.offok);if(!x.off){x.off=true;x.lines.forEach(l=>{const i=db.items.find(y=>y.id===l.id);if(i)i.stocks[x.loc]=st(i,x.loc)+l.qty})}save();$('#dlg').close();render();toast('Bill cancelled')}
+  else if(d.act==='save')saveBill(); else if(d.act==='close')$('#dlg').close();
+  else if(d.act==='newcust')open(`<form data-form="cust"><h2>New customer</h2><label>Name<input name="name" required></label><label>Phone<input name="phone" inputmode="tel"></label><label>Opening due ₹<input name="open" type="number" min="0" step="0.01" value="0"></label><div class="acts"><button type="button" data-act="close">Cancel</button><button class="p">Save</button></div></form>`);
+  else if(d.act==='shop')open(`<form data-form="shop"><h2>Shop name</h2><label>This name is printed on bills<input name="shop" required maxlength="40" value="${esc(db.shop)}"></label><div class="acts"><button type="button" data-act="close">Cancel</button><button class="p">Save</button></div></form>`);
+  else if(d.act==='reset')open(`<h2>Reset demo?</h2><p>Bills, items and customers you added will be removed, and the sample data will come back.</p><div class="acts"><button data-act="close">Cancel</button><button class="p" data-act="resetok">Reset demo</button></div>`);
+  else if(d.act==='resetok'&&tenant==='demo'){db=seed();loc='L1';repLoc='all';cart=[];disc=0;mode='Cash';cust='';page='bill';save();$('#dlg').close();render()}
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault();const f=e.target,v=Object.fromEntries(new FormData(f)),k=f.dataset.form,id=f.dataset.id;
+  if(k==='login')return doLogin(f,v);
+  if(k==='signup')return doSignup(v);
+  if(!user||(['item','shop','move','newloc'].includes(k)&&!isOwner()))return;
+  if(k==='item'){const code=v.code.trim(),bar=v.bar.trim();if(!v.name.trim()||!code)return toast('Enter a name and code');
+    if(db.items.some(i=>i.id!==id&&(i.code===code||(bar&&i.bar===bar))))return toast('This code or barcode is already in use');
+    const part=v.part.trim();if(!part)return toast('Enter a part number');
+    if(db.items.some(i=>i.id!==id&&i.part.toLowerCase()===part.toLowerCase()))return toast('This part number is already in use');
+    const n={code,bar,part,fit:v.fit.trim(),name:v.name.trim(),cost:paise(v.cost),rate:paise(v.rate),gst:+v.gst,min:+v.min};
+    const i=db.items.find(x=>x.id===id);const x=i?Object.assign(i,n):{id:'i'+Date.now(),stocks:{},racks:{},...n};x.stocks[loc]=+v.stock;x.racks[loc]=v.rack.trim();if(!i)db.items.push(x)}
+  else if(k==='move'){const i=db.items.find(x=>x.id===id),q=+v.qty;if(q<1||q>st(i)||!db.locs.some(l=>l.id===v.to)||v.to===loc)return toast('Check the quantity');i.stocks[v.to]=st(i,v.to)+q;i.stocks[loc]-=q;save();$('#dlg').close();render();return toast(`${q} moved to ${locName(v.to)}`)}
+  else if(k==='newloc'){const n=v.name.trim();if(!n)return toast('Enter a name');if(db.locs.some(l=>l.name.toLowerCase()===n.toLowerCase()))return toast('This location already exists');db.locs.push({id:'L'+Date.now(),name:n})}
+  else if(k==='cust'){if(!v.name.trim())return toast('Enter a name');const c={id:'c'+Date.now(),name:v.name.trim(),phone:v.phone.trim(),open:paise(v.open)};db.cust.push(c);if(page==='bill')cust=c.id}
+  else if(k==='pay')db.pay.push({cust:id,amt:paise(v.amt),loc,at:Date.now()});
+  else if(k==='shop')db.shop=v.shop.trim()||db.shop;
+  save();$('#dlg').close();render();toast('Saved');
+});
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.id==='q'){hit=0;drawHits()} else if(t.id==='sf')stockRows(t.value);
+  else if(t.id==='disc'){disc=Math.max(paise(t.value),0);const x=totals(db,cart,disc);$('#tot').textContent=rs(x.total);$('#tx').textContent=rs(x.tax)}});
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
+  if(t.id==='showpass')$('#login [name=pass]').type=t.checked?'text':'password';
+  else if(t.id==='loc'){if(cart.length){t.value=loc;return toast('Save or clear the current bill first')}if(isOwner()){loc=t.value;render()}}
+  else if(t.id==='reploc'){repLoc=t.value;vReport()}
+  else if(t.id==='cust')cust=t.value;
+  else if(t.id==='disc'){disc=totals(db,cart,disc).disc;drawSide()}
+  else if(d.qty){const l=cart[+d.qty],i=db.items.find(x=>x.id===l.id);let q=Math.max(1,Math.floor(+t.value||1));if(q>st(i)){q=st(i);toast(`${i.name}: only ${st(i)} in stock here`)}l.qty=q;drawCart()}
+  else if(d.rate){cart[+d.rate].rate=Math.max(0,paise(t.value));drawCart()}});
+document.addEventListener('keydown',e=>{
+  if(!user||$('#dlg').open)return;
+  if(e.key==='F2'){e.preventDefault();if(page!=='bill'){page='bill';render()}$('#q').focus()}
+  else if(e.key==='F9'&&page==='bill'){e.preventDefault();document.activeElement.blur();saveBill()}
+  else if(e.target.id==='q'){
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();hit=Math.max(0,Math.min(hits.length-1,hit+(e.key==='ArrowDown'?1:-1)));drawHits()}
+    else if(e.key==='Enter'&&hits[hit]){e.preventDefault();add(hits[hit].id)}
+    else if(e.key==='Escape'){e.target.value='';drawHits()}}
+});
+loadDb(user?.tenant||'demo');
+/* Keeps the open page and the unsaved bill when the browser is refreshed. */
+const UI='billing-ui';
+function restoreUi(){
+  let s=null;try{s=JSON.parse(sessionStorage.getItem(UI));sessionStorage.removeItem(UI)}catch(e){}
+  if(!s)return;
+  if(!user){signup=!!s.signup;return}
+  if(s.tenant!==tenant)return;
+  if(PAGES[s.page])page=s.page;
+  if(isOwner()&&db.locs.some(l=>l.id===s.loc))loc=s.loc;
+  if(s.repLoc==='all'||db.locs.some(l=>l.id===s.repLoc))repLoc=s.repLoc;
+  cart=s.cart.filter(l=>{const i=db.items.find(x=>x.id===l.id);if(!i||st(i)<1)return false;l.qty=Math.min(l.qty,st(i));return true});
+  disc=s.disc;mode=s.mode;cust=db.cust.some(c=>c.id===s.cust)?s.cust:'';
+}
+addEventListener('pagehide',()=>{try{sessionStorage.setItem(UI,JSON.stringify({signup,tenant,page,loc,repLoc,cart,disc,mode,cust}))}catch(e){}});
+signup=!Object.keys(accounts()).length;restoreUi();if(user)save();render();
+</script>
+</body>
+</html>
